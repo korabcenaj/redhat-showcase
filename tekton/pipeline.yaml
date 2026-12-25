@@ -76,5 +76,6 @@ spec:
           curl -sf -X POST http://orderflow-api:8080/api/orders \
             -H 'Content-Type: application/json' -d '{"item":"smoke","qty":1}'
           curl -sf http://oc-audit:8080/healthz
-          curl -sf http://oc-audit:8080/api/audit | head -c 400
+          curl -sf http://oc-audit:8080/api/audit -o /tmp/audit.json
+          head -c 400 /tmp/audit.json
           echo ""
