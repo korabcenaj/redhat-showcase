@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orderflow-worker
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"orderflow-worker:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"worker\")].image"}]'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orderflow-worker
+  template:
+    metadata:
+      labels:
+        app: orderflow-worker
+    spec:
+      hostUsers: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: orderflow-worker:latest
+        env:
+        - name: ORDERFLOW_API_URL
+          value: http://orderflow-api:8080
+        - name: POLL_INTERVAL_SECONDS
+          value: "5"
+        securityContext:
+          runAsUser: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        readinessProbe:
+          exec:
+            command: ["python3", "-c", "import os; assert os.path.exists('/proc/1/cmdline')"]
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command: ["python3", "-c", "import os; assert os.path.exists('/proc/1/cmdline')"]
+          initialDelaySeconds: 10
+          periodSeconds: 20
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 16Mi

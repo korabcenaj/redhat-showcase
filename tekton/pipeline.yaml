@@ -1,0 +1,80 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: redhat-showcase-ci
+spec:
+  params:
+  - name: git-url
+    default: https://github.com/korabcenaj/redhat-showcase
+  - name: git-revision
+    default: ""
+  workspaces:
+  - name: source
+  tasks:
+  - name: clone
+    taskRef:
+      resolver: cluster
+      params:
+      - {name: kind, value: task}
+      - {name: name, value: git-clone}
+      - {name: namespace, value: openshift-pipelines}
+    workspaces:
+    - {name: output, workspace: source}
+    params:
+    - {name: URL, value: $(params.git-url)}
+    - {name: REVISION, value: $(params.git-revision)}
+    - {name: DELETE_EXISTING, value: "true"}
+  - name: test
+    runAfter: [clone]
+    workspaces:
+    - {name: source, workspace: source}
+    taskSpec:
+      workspaces:
+      - name: source
+      steps:
+      - name: pytest
+        image: registry.access.redhat.com/ubi9/python-311:latest
+        workingDir: $(workspaces.source.path)
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          python3 -m venv /tmp/venv
+          . /tmp/venv/bin/activate
+          pip install -q pytest
+          python -m pytest -v tests/
+  - name: build
+    runAfter: [test]
+    params:
+    - {name: commit, value: "$(tasks.clone.results.COMMIT)"}
+    taskSpec:
+      params:
+      - name: commit
+      steps:
+      - name: start-builds
+        image: registry.redhat.io/openshift4/ose-cli:latest
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          for bc in orderflow-api orderflow-worker oc-audit; do
+            echo "Building $bc at $(params.commit)"
+            oc start-build "$bc" --commit="$(params.commit)" --follow
+          done
+          oc rollout status deployment/orderflow-api --timeout=180s
+          oc rollout status deployment/orderflow-worker --timeout=180s
+          oc rollout status deployment/oc-audit --timeout=180s
+  - name: smoke-test
+    runAfter: [build]
+    taskSpec:
+      steps:
+      - name: verify
+        image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          curl -sf http://orderflow-api:8080/healthz
+          curl -sf http://orderflow-api:8080/readyz
+          curl -sf -X POST http://orderflow-api:8080/api/orders \
+            -H 'Content-Type: application/json' -d '{"item":"smoke","qty":1}'
+          curl -sf http://oc-audit:8080/healthz
+          curl -sf http://oc-audit:8080/api/audit | head -c 400
+          echo ""

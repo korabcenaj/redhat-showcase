@@ -1,0 +1,37 @@
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: orderflow-api
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/korabcenaj/redhat-showcase
+    contextDir: orderflow/api
+  strategy:
+    type: Docker
+  output:
+    to:
+      kind: ImageStreamTag
+      name: orderflow-api:latest
+  triggers:
+  - type: ConfigChange
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: orderflow-worker
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/korabcenaj/redhat-showcase
+    contextDir: orderflow/worker
+  strategy:
+    type: Docker
+  output:
+    to:
+      kind: ImageStreamTag
+      name: orderflow-worker:latest
+  triggers:
+  - type: ConfigChange

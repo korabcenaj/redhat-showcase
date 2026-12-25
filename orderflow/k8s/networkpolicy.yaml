@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderflow-api-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: orderflow-api
+  policyTypes:
+  - Egress
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderflow-worker-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: orderflow-worker
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-dns
+    ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
+    - {protocol: UDP, port: 5353}
+    - {protocol: TCP, port: 5353}
+  - to:
+    - podSelector:
+        matchLabels:
+          app: orderflow-api
+    ports:
+    - {protocol: TCP, port: 8080}

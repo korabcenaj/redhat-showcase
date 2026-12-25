@@ -1,0 +1,18 @@
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: oc-audit
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/korabcenaj/redhat-showcase
+    contextDir: oc-audit/app
+  strategy:
+    type: Docker
+  output:
+    to:
+      kind: ImageStreamTag
+      name: oc-audit:latest
+  triggers:
+  - type: ConfigChange
