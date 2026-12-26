@@ -21,7 +21,9 @@ READY = threading.Event()
 READY.set()
 
 DB_PATH = os.getenv("ORDERFLOW_DB_PATH", "/data/orderflow.db")
-APP_VERSION = os.getenv("APP_VERSION", "2.0.0")
+APP_VERSION = os.getenv("APP_VERSION", "2.1.0")
+OC_AUDIT_URL = os.getenv("OC_AUDIT_URL", "")
+POD_NAME = os.getenv("HOSTNAME", "local")
 
 
 def log_json(event: str, **fields: Any) -> None:
@@ -52,6 +54,17 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS audit_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id TEXT NOT NULL,
+                event TEXT NOT NULL,
+                detail TEXT NOT NULL,
+                ts TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -73,6 +86,10 @@ def create_order(item: str, qty: int) -> dict[str, Any]:
             "INSERT INTO orders (id, item, qty, status, created_at, processed_at) VALUES (?, ?, ?, ?, ?, ?)",
             (order["id"], order["item"], order["qty"], order["status"], order["created_at"], None),
         )
+        conn.execute(
+            "INSERT INTO audit_events (order_id, event, detail, ts) VALUES (?, ?, ?, ?)",
+            (order["id"], "created", f"item={order['item']} qty={order['qty']}", order["created_at"]),
+        )
         conn.commit()
     return order
 
@@ -89,6 +106,10 @@ def process_next_order() -> dict[str, Any] | None:
             "UPDATE orders SET status = 'processed', processed_at = ? WHERE id = ?",
             (processed_at, row["id"]),
         )
+        conn.execute(
+            "INSERT INTO audit_events (order_id, event, detail, ts) VALUES (?, ?, ?, ?)",
+            (row["id"], "processed", "completed by orderflow-worker", processed_at),
+        )
         conn.commit()
         data = dict(row)
         data["status"] = "processed"
@@ -100,6 +121,15 @@ def list_orders(limit: int = 100) -> list[dict[str, Any]]:
     with _connect() as conn:
         rows = conn.execute(
             "SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def list_audit_events(limit: int = 30) -> list[dict[str, Any]]:
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT id, order_id, event, detail, ts FROM audit_events ORDER BY id DESC LIMIT ?",
+            (limit,),
         ).fetchall()
     return [dict(r) for r in rows]
 
@@ -130,6 +160,15 @@ def render_metrics() -> str:
     )
 
 
+def render_ui() -> str:
+    audit_link = (
+        f'<a href="{OC_AUDIT_URL}" target="_blank" style="background:#14532d;color:#86efac;padding:.2rem .55rem;border-radius:999px;text-decoration:none;font-size:.8rem;font-weight:600">oc-audit 100%</a>'
+        if OC_AUDIT_URL
+        else ""
+    )
+    return UI_HTML.replace("__AUDIT_BADGE__", audit_link).replace("__POD_NAME__", POD_NAME)
+
+
 UI_HTML = """<!doctype html>
 <html lang="en">
 <head>
@@ -137,8 +176,9 @@ UI_HTML = """<!doctype html>
 <title>OrderFlow — Red Hat OpenShift Reference Platform</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:2rem;max-width:960px}
-h1{margin:0 0 .25rem} .meta{color:#94a3b8;margin-bottom:1.5rem}
+h1{margin:0 0 .25rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap} .meta{color:#94a3b8;margin-bottom:1.5rem}
 .card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.25rem}
+h2{margin:0 0 .75rem;font-size:1rem;color:#cbd5e1}
 form{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 input{background:#0b1120;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:.5rem .7rem;font-size:.95rem}
 button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:.55rem 1rem;font-weight:600;cursor:pointer}
@@ -150,8 +190,8 @@ code{color:#bae6fd} a{color:#38bdf8}
 </style>
 </head>
 <body>
-<h1>OrderFlow <span style="font-size:.9rem;color:#94a3b8;font-weight:400">v""" + APP_VERSION + """</span></h1>
-<div class="meta">UBI 9 &middot; <code>restricted-v3</code> &middot; <code>readOnlyRootFilesystem</code> &middot; SQLite on <code>gp3</code> PVC &middot; <a href="/api/orders">JSON API</a> &middot; <a href="/metrics">Prometheus</a> &middot; <a href="/healthz">healthz</a></div>
+<h1>OrderFlow <span style="font-size:.9rem;color:#94a3b8;font-weight:400">v""" + APP_VERSION + """</span> __AUDIT_BADGE__</h1>
+<div class="meta">UBI 9 &middot; <code>restricted-v3</code> &middot; <code>readOnlyRootFilesystem</code> &middot; SQLite on <code>gp3</code> PVC &middot; pod <code>__POD_NAME__</code> &middot; <a href="/api/orders">JSON</a> &middot; <a href="/api/audit-events">Audit JSON</a> &middot; <a href="/metrics">Prometheus</a> &middot; <a href="/healthz">healthz</a></div>
 
 <div class="card">
   <form id="order-form">
@@ -163,24 +203,43 @@ code{color:#bae6fd} a{color:#38bdf8}
 </div>
 
 <div class="card">
+  <h2>Orders (SQLite)</h2>
   <table>
     <thead><tr><th>ID</th><th>Item</th><th>Qty</th><th>Status</th><th>Created</th><th>Processed</th></tr></thead>
     <tbody id="rows"><tr><td colspan="6" style="color:#94a3b8">Loading...</td></tr></tbody>
   </table>
 </div>
 
+<div class="card">
+  <h2>Immutable Audit Trail</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Order</th><th>Event</th><th>Detail</th></tr></thead>
+    <tbody id="audit-rows"><tr><td colspan="4" style="color:#94a3b8">Loading...</td></tr></tbody>
+  </table>
+</div>
+
 <script>
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function refresh(){
-  const r = await fetch('/api/orders');
-  const data = await r.json();
+  const [or, ar] = await Promise.all([fetch('/api/orders'), fetch('/api/audit-events')]);
+  const data = await or.json();
+  const audit = await ar.json();
   const tbody = document.getElementById('rows');
   if(!data.orders.length){
     tbody.innerHTML = '<tr><td colspan="6" style="color:#94a3b8">No orders yet. Create one above — the worker processes pending orders every 5s.</td></tr>';
-    return;
+  } else {
+    tbody.innerHTML = data.orders.map(o =>
+      `<tr><td><code>${esc(o.id)}</code></td><td>${esc(o.item)}</td><td>${o.qty}</td><td class="${o.status}">${o.status}</td><td>${esc(o.created_at)}</td><td>${o.processed_at ? esc(o.processed_at) : '&mdash;'}</td></tr>`
+    ).join('');
   }
-  tbody.innerHTML = data.orders.map(o =>
-    `<tr><td><code>${o.id}</code></td><td>${o.item.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</td><td>${o.qty}</td><td class="${o.status}">${o.status}</td><td>${o.created_at}</td><td>${o.processed_at || '&mdash;'}</td></tr>`
-  ).join('');
+  const abody = document.getElementById('audit-rows');
+  if(!audit.events.length){
+    abody.innerHTML = '<tr><td colspan="4" style="color:#94a3b8">No audit events recorded yet.</td></tr>';
+  } else {
+    abody.innerHTML = audit.events.map(e =>
+      `<tr><td>${esc(e.ts)}</td><td><code>${esc(e.order_id)}</code></td><td><code>${esc(e.event)}</code></td><td>${esc(e.detail)}</td></tr>`
+    ).join('');
+  }
 }
 document.getElementById('order-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -232,9 +291,11 @@ class OrderHandler(BaseHTTPRequestHandler):
         elif self.path == "/metrics":
             self._send_text(200, "text/plain; version=0.0.4", render_metrics())
         elif self.path == "/api/orders":
-            self._send_json(200, {"version": APP_VERSION, "orders": list_orders()})
+            self._send_json(200, {"version": APP_VERSION, "pod": POD_NAME, "orders": list_orders()})
+        elif self.path == "/api/audit-events":
+            self._send_json(200, {"events": list_audit_events()})
         elif self.path == "/":
-            self._send_text(200, "text/html; charset=utf-8", UI_HTML)
+            self._send_text(200, "text/html; charset=utf-8", render_ui())
         else:
             self._send_json(404, {"error": "not found"})
 

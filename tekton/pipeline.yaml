@@ -85,3 +85,12 @@ spec:
           curl -sf http://oc-audit:8080/api/audit -o /tmp/audit.json
           head -c 400 /tmp/audit.json
           echo ""
+          echo "=== Compliance Gate: require 100.0% oc-audit score ==="
+          python3 -c '
+          import json, sys
+          r = json.load(open("/tmp/audit.json"))
+          s = r["summary"]
+          print("SCORE:", s)
+          if s["score_pct"] != 100.0 or s["failed"] != 0:
+              sys.exit(1)
+          '

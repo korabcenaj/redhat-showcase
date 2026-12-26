@@ -42,3 +42,13 @@ def test_metrics_output(tmp_path):
     assert "orderflow_orders_total 1" in text
     assert "orderflow_orders_pending 1" in text
     assert "orderflow_orders_processed 0" in text
+
+
+def test_audit_events_recorded(tmp_path):
+    _use_tmp_db(tmp_path)
+    order = api.create_order("openshift-node", 2)
+    api.process_next_order()
+    events = api.list_audit_events()
+    assert len(events) == 2
+    assert {e["event"] for e in events} == {"created", "processed"}
+    assert all(e["order_id"] == order["id"] for e in events)
