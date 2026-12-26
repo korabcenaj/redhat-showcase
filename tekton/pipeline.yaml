@@ -73,7 +73,7 @@ spec:
     taskSpec:
       steps:
       - name: verify
-        image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+        image: registry.access.redhat.com/ubi9/python-311:latest
         script: |
           #!/usr/bin/env bash
           set -euo pipefail
