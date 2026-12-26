@@ -3,8 +3,9 @@ kind: Kustomization
 resources:
 - imagestreams.yaml
 - buildconfigs.yaml
+- pvc.yaml
 - api-deployment.yaml
 - worker-deployment.yaml
 - service.yaml
-- pdb.yaml
 - networkpolicy.yaml
+# pdb.yaml omitted for 1-replica Recreate SQLite pod (minAvailable: 1 would block node drains)

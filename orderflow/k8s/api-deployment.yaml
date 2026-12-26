@@ -5,7 +5,9 @@ metadata:
   annotations:
     image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"orderflow-api:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"api\")].image"}]'
 spec:
-  replicas: 2
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: orderflow-api
@@ -18,11 +20,17 @@ spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 15
       securityContext:
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
       - name: api
         image: orderflow-api:latest
+        env:
+        - name: ORDERFLOW_DB_PATH
+          value: /data/orderflow.db
+        - name: APP_VERSION
+          value: "2.0.0"
         ports:
         - containerPort: 8080
         securityContext:
@@ -52,9 +60,14 @@ spec:
           initialDelaySeconds: 10
           periodSeconds: 10
         volumeMounts:
+        - name: data
+          mountPath: /data
         - name: tmp
           mountPath: /tmp
       volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: orderflow-data
       - name: tmp
         emptyDir:
           sizeLimit: 16Mi

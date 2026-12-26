@@ -42,6 +42,12 @@ spec:
           . /tmp/venv/bin/activate
           pip install -q pytest
           python -m pytest -v tests/
+          echo "=== Dockerfile supply-chain policy check ==="
+          for df in orderflow/api/Dockerfile orderflow/worker/Dockerfile oc-audit/app/Dockerfile; do
+            grep -q '^FROM registry.access.redhat.com/ubi9/' "$df" || { echo "FAIL: $df not UBI 9"; exit 1; }
+            grep -q '^USER [1-9]' "$df" || { echo "FAIL: $df missing non-root USER"; exit 1; }
+            echo "PASS: $df (UBI 9 + non-root)"
+          done
   - name: build
     runAfter: [test]
     params:

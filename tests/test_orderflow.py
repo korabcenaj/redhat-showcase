@@ -1,4 +1,4 @@
-"""Unit tests for OrderFlow API."""
+"""Unit tests for OrderFlow API (SQLite-backed)."""
 
 import sys
 from pathlib import Path
@@ -7,13 +7,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "orderflow" / "api"
 import app as api  # noqa: E402
 
 
-def setup_function():
-    api.ORDERS.clear()
-    api.METRICS["orders_created_total"] = 0
-    api.METRICS["orders_processed_total"] = 0
+def _use_tmp_db(tmp_path: Path) -> None:
+    api.DB_PATH = str(tmp_path / "orderflow.db")
+    api.init_db()
 
 
-def test_create_and_process_order():
+def test_create_and_process_order(tmp_path):
+    _use_tmp_db(tmp_path)
     order = api.create_order("widget", 3)
     assert order["status"] == "pending"
     assert order["qty"] == 3
@@ -21,24 +21,24 @@ def test_create_and_process_order():
     assert processed is not None
     assert processed["id"] == order["id"]
     assert processed["status"] == "processed"
+    assert processed["processed_at"] is not None
     assert api.process_next_order() is None
 
 
-def test_invalid_order_rejected():
-    try:
-        api.create_order("", 1)
-        assert False, "expected ValueError"
-    except ValueError:
-        pass
-    try:
-        api.create_order("widget", 0)
-        assert False, "expected ValueError"
-    except ValueError:
-        pass
+def test_invalid_order_rejected(tmp_path):
+    _use_tmp_db(tmp_path)
+    for bad_item, bad_qty in [("", 1), ("widget", 0), ("widget", True)]:
+        try:
+            api.create_order(bad_item, bad_qty)
+            assert False, f"expected ValueError for {(bad_item, bad_qty)}"
+        except ValueError:
+            pass
 
 
-def test_metrics_output():
+def test_metrics_output(tmp_path):
+    _use_tmp_db(tmp_path)
     api.create_order("bolt", 2)
     text = api.render_metrics()
-    assert "orderflow_orders_created_total 1" in text
+    assert "orderflow_orders_total 1" in text
     assert "orderflow_orders_pending 1" in text
+    assert "orderflow_orders_processed 0" in text
