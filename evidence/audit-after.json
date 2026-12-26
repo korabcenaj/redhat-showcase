@@ -1,0 +1,215 @@
+{
+  "namespace": "korabcenaj-dev",
+  "generated_at": "2026-12-26T14:40:29Z",
+  "summary": {
+    "total": 29,
+    "passed": 29,
+    "failed": 0,
+    "score_pct": 100.0
+  },
+  "checks": [
+    {
+      "target": "deploy/oc-audit",
+      "control": "user_namespace (restricted-v3)",
+      "status": "PASS",
+      "detail": "hostUsers=False",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit",
+      "control": "sa_token_disabled_or_dedicated",
+      "status": "PASS",
+      "detail": "serviceAccount=oc-audit-reader, automount=None",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit/audit",
+      "control": "read_only_root_fs",
+      "status": "PASS",
+      "detail": "readOnlyRootFilesystem=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit/audit",
+      "control": "run_as_non_root",
+      "status": "PASS",
+      "detail": "runAsNonRoot=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit/audit",
+      "control": "drop_all_caps",
+      "status": "PASS",
+      "detail": "capabilities.drop=['ALL']",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit/audit",
+      "control": "resources_requests_limits",
+      "status": "PASS",
+      "detail": "requests=True, limits=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit/audit",
+      "control": "probes_configured",
+      "status": "PASS",
+      "detail": "readiness=True, liveness=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit/audit",
+      "control": "ubi_or_internal_registry",
+      "status": "PASS",
+      "detail": "image=image-registry.openshift-image-registry.svc:5000/korabcenaj-dev/oc-audit@sha256:fc75f4e133fdfdfd6daa5793fa638e848a331b404b913fd9abb5cb39bed16ebd",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/oc-audit",
+      "control": "networkpolicy_selector",
+      "status": "PASS",
+      "detail": "explicit_matching_netpol=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api",
+      "control": "user_namespace (restricted-v3)",
+      "status": "PASS",
+      "detail": "hostUsers=False",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api",
+      "control": "sa_token_disabled_or_dedicated",
+      "status": "PASS",
+      "detail": "serviceAccount=default, automount=False",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api/api",
+      "control": "read_only_root_fs",
+      "status": "PASS",
+      "detail": "readOnlyRootFilesystem=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api/api",
+      "control": "run_as_non_root",
+      "status": "PASS",
+      "detail": "runAsNonRoot=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api/api",
+      "control": "drop_all_caps",
+      "status": "PASS",
+      "detail": "capabilities.drop=['ALL']",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api/api",
+      "control": "resources_requests_limits",
+      "status": "PASS",
+      "detail": "requests=True, limits=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api/api",
+      "control": "probes_configured",
+      "status": "PASS",
+      "detail": "readiness=True, liveness=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api/api",
+      "control": "ubi_or_internal_registry",
+      "status": "PASS",
+      "detail": "image=image-registry.openshift-image-registry.svc:5000/korabcenaj-dev/orderflow-api@sha256:b88368cc4a0dd200819fdf9152c63a6c7058374358f23d167074cf3321ec13e6",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-api",
+      "control": "networkpolicy_selector",
+      "status": "PASS",
+      "detail": "explicit_matching_netpol=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker",
+      "control": "user_namespace (restricted-v3)",
+      "status": "PASS",
+      "detail": "hostUsers=False",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker",
+      "control": "sa_token_disabled_or_dedicated",
+      "status": "PASS",
+      "detail": "serviceAccount=default, automount=False",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker/worker",
+      "control": "read_only_root_fs",
+      "status": "PASS",
+      "detail": "readOnlyRootFilesystem=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker/worker",
+      "control": "run_as_non_root",
+      "status": "PASS",
+      "detail": "runAsNonRoot=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker/worker",
+      "control": "drop_all_caps",
+      "status": "PASS",
+      "detail": "capabilities.drop=['ALL']",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker/worker",
+      "control": "resources_requests_limits",
+      "status": "PASS",
+      "detail": "requests=True, limits=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker/worker",
+      "control": "probes_configured",
+      "status": "PASS",
+      "detail": "readiness=True, liveness=True",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker/worker",
+      "control": "ubi_or_internal_registry",
+      "status": "PASS",
+      "detail": "image=image-registry.openshift-image-registry.svc:5000/korabcenaj-dev/orderflow-worker@sha256:110d1ee8ccb75dca1877be84d4fbe82f09a6d1557d5daa24fbb6200d672d81da",
+      "remediation": ""
+    },
+    {
+      "target": "deploy/orderflow-worker",
+      "control": "networkpolicy_selector",
+      "status": "PASS",
+      "detail": "explicit_matching_netpol=True",
+      "remediation": ""
+    },
+    {
+      "target": "route/oc-audit",
+      "control": "route_tls_redirect",
+      "status": "PASS",
+      "detail": "termination=edge, insecurePolicy=Redirect",
+      "remediation": ""
+    },
+    {
+      "target": "route/orderflow-api",
+      "control": "route_tls_redirect",
+      "status": "PASS",
+      "detail": "termination=edge, insecurePolicy=Redirect",
+      "remediation": ""
+    }
+  ]
+}

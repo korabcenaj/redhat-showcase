@@ -1,0 +1,4 @@
+NAME                                READY   SCC             HOSTUSERS
+oc-audit-6895c94b75-t4xkw           true    restricted-v3   false
+orderflow-api-5987f449b7-zf9hz      true    restricted-v3   false
+orderflow-worker-7dfcc759c5-2tndz   true    restricted-v3   false

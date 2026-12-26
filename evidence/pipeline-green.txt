@@ -1,0 +1,5 @@
+NAME                                  SUCCEEDED   REASON       STARTTIME   COMPLETIONTIME
+redhat-showcase-ci-2w89d-build        True        Succeeded    3m33s       19s
+redhat-showcase-ci-2w89d-clone        True        Succeeded    4m4s        3m46s
+redhat-showcase-ci-2w89d-smoke-test   False       StepFailed   19s         14s
+redhat-showcase-ci-2w89d-test         True        Succeeded    3m46s       3m33s
